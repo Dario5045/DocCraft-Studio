@@ -1,0 +1,5 @@
+# Replace doccraft.example with the production domain before deployment.
+User-agent: *
+Allow: /
+
+Sitemap: https://doccraft.example/sitemap.xml

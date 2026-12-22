@@ -1,0 +1,17 @@
+# Example Cloudflare Pages configuration for DocCraft Studio.
+# Replace the placeholder IDs with the IDs of your Cloudflare KV namespaces.
+name = "doccraft-studio"
+compatibility_date = "2026-12-22"
+pages_build_output_dir = "."
+
+# Pages Functions use this binding to store issued license records.
+[[kv_namespaces]]
+binding = "LICENSES_KV"
+id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
+
+# Optional: create a separate namespace for local development/preview and set
+# its ID here. Do not reuse production license data for previews.
+# preview_id = "REPLACE_WITH_PREVIEW_KV_NAMESPACE_ID"
+
+# Do not put QvaPay credentials in this file. Configure QVAPAY_APP_ID and
+# QVAPAY_APP_SECRET as secrets in the Cloudflare Pages project settings.

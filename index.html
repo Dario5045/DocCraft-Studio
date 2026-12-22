@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Create invoices, quotes, and simple freelance contracts for free. Preview live and export clean HTML or PDF; documents stay in your browser.">
+    <!-- Replace doccraft.example with the production domain before deployment. -->
+    <link rel="canonical" href="https://doccraft.example/">
+    <title>Free Invoice, Quote &amp; Freelance Contract Generator | DocCraft Studio</title>
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="DocCraft Studio">
+    <meta property="og:title" content="Free Invoice, Quote &amp; Freelance Contract Generator | DocCraft Studio">
+    <meta property="og:description" content="Create invoices, quotes, and simple freelance contracts for free. Preview live and export clean HTML or PDF; documents stay in your browser.">
+    <meta property="og:url" content="https://doccraft.example/">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Free Invoice, Quote &amp; Freelance Contract Generator | DocCraft Studio">
+    <meta name="twitter:description" content="Create invoices, quotes, and simple freelance contracts for free. Preview live and export clean HTML or PDF; documents stay in your browser.">
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./styles/app.css">
+    <link rel="stylesheet" href="./styles/document-templates.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to document editor</a>
+    <header class="app-header">
+      <div>
+        <h1>DocCraft Studio</h1>
+        <p>Create a document, keep it in this browser, and export when ready.</p>
+      </div>
+      <button id="open-pro" type="button" aria-haspopup="dialog" aria-controls="pro-dialog">Unlock Pro</button>
+    </header>
+
+    <main id="main-content">
+      <p id="app-status" class="status" role="status" aria-live="polite"></p>
+      <div class="workspace">
+        <section class="editor" aria-labelledby="editor-heading">
+          <h2 id="editor-heading">Document details</h2>
+          <div class="toolbar">
+            <label>
+              Document type
+              <select id="document-type">
+                <option value="invoice">Invoice</option>
+                <option value="quote">Quote</option>
+                <option value="contract">Simple Contract</option>
+              </select>
+            </label>
+            <button id="load-example" type="button">Load Example</button>
+            <button id="reset-document" type="button">Reset / New Document</button>
+          </div>
+
+          <form id="document-form" aria-labelledby="editor-heading" novalidate>
+            <fieldset>
+              <legend>Document</legend>
+              <label>Document number <input name="number" maxlength="100" autocomplete="off" required></label>
+              <label>Currency
+                <select name="currency">
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                  <option value="CAD">CAD</option>
+                  <option value="AUD">AUD</option>
+                  <option value="JPY">JPY</option>
+                  <option value="CHF">CHF</option>
+                  <option value="NZD">NZD</option>
+                  <option value="SGD">SGD</option>
+                  <option value="INR">INR</option>
+                  <option value="MXN">MXN</option>
+                  <option value="BRL">BRL</option>
+                  <option value="SEK">SEK</option>
+                  <option value="NOK">NOK</option>
+                  <option value="DKK">DKK</option>
+                  <option value="PLN">PLN</option>
+                  <option value="CNY">CNY</option>
+                  <option value="HKD">HKD</option>
+                  <option value="ZAR">ZAR</option>
+                  <option value="AED">AED</option>
+                  <option value="KRW">KRW</option>
+                </select>
+              </label>
+              <label>Issue date <input name="issueDate" type="date" required></label>
+              <label id="due-date-field">Due date <input name="dueDate" type="date"></label>
+              <label>Document style
+                <select name="templateStyle">
+                  <option value="minimal_clean">Minimal Clean · Free</option>
+                  <option value="executive_pro" disabled>Executive Pro · Pro</option>
+                </select>
+              </label>
+            </fieldset>
+
+            <fieldset id="quote-fields" hidden>
+              <legend>Quote details</legend>
+              <label>Offer valid for (days) <input name="quoteValidDays" type="number" min="1" max="365" step="1"></label>
+              <label>Scope of work <textarea name="quoteScope" rows="4" maxlength="10000"></textarea></label>
+            </fieldset>
+
+            <fieldset id="contract-fields" hidden>
+              <legend>Contract details</legend>
+              <label>Scope of work <textarea name="contractScope" rows="4" maxlength="10000"></textarea></label>
+              <label>Contract value <input name="contractValue" type="number" min="0" max="1000000000000" step="0.01"></label>
+              <label>Deliverables (one per line) <textarea name="deliverables" rows="4" maxlength="100099"></textarea></label>
+              <h3 id="payment-schedule-heading">Payment schedule</h3>
+              <div id="payment-schedule" role="group" aria-labelledby="payment-schedule-heading"></div>
+              <button id="add-payment" type="button"><span aria-hidden="true">+</span> Add payment milestone</button>
+            </fieldset>
+
+            <div class="party-grid">
+              <fieldset>
+                <legend>Your details</legend>
+                <div class="party-fields">
+                  <div class="party-fields-short">
+                    <label>Name <input name="issuer.name" maxlength="200" autocomplete="organization" required></label>
+                    <label>Email <input name="issuer.email" type="email" maxlength="254" autocomplete="email" required></label>
+                  </div>
+                  <label>Address <textarea name="issuer.address" rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
+                  <label>Tax ID <input name="issuer.taxId" maxlength="100" autocomplete="off"></label>
+                </div>
+              </fieldset>
+              <fieldset>
+                <legend>Client details</legend>
+                <div class="party-fields">
+                  <div class="party-fields-short">
+                    <label>Name <input name="client.name" maxlength="200" autocomplete="organization" required></label>
+                    <label>Email <input name="client.email" type="email" maxlength="254" autocomplete="email" required></label>
+                  </div>
+                  <label>Address <textarea name="client.address" rows="3" maxlength="2000" autocomplete="street-address"></textarea></label>
+                </div>
+              </fieldset>
+            </div>
+
+            <details id="profile-manager" class="compact-section">
+              <summary>Saved parties · Pro</summary>
+              <p id="profile-lock-note">Unlock Pro to save and reuse multiple issuer and client profiles.</p>
+              <label>Profile name <input id="profile-name" maxlength="200" autocomplete="off" placeholder="e.g. Studio and Acme Ltd"></label>
+              <button id="save-profile" type="button">Save current parties</button>
+              <label>Saved profile
+                <select id="profile-picker">
+                  <option value="">Select a saved profile</option>
+                </select>
+              </label>
+              <button id="apply-profile" type="button">Use profile</button>
+              <button id="delete-profile" type="button">Delete profile</button>
+            </details>
+
+            <fieldset id="rates-fieldset">
+              <legend>Tax and discount</legend>
+              <label>Tax rate (%) <input name="taxRate" type="number" min="0" max="100" step="0.01"></label>
+              <label>Discount (%) <input name="discountRate" type="number" min="0" max="100" step="0.01"></label>
+            </fieldset>
+
+            <fieldset id="payment-notes-field">
+              <legend>Payment notes</legend>
+              <label>Payment instructions <textarea name="paymentNotes" rows="3" maxlength="5000"></textarea></label>
+            </fieldset>
+
+            <section id="entries-section" aria-labelledby="entries-heading">
+              <h3 id="entries-heading">Line items</h3>
+              <div id="entries" role="group" aria-labelledby="entries-heading"></div>
+              <button id="add-entry" type="button">Add line item</button>
+            </section>
+
+            <details id="clauses-section" class="compact-section" hidden>
+              <summary id="clauses-heading">Additional contract terms</summary>
+              <div id="clauses" role="group" aria-labelledby="clauses-heading"></div>
+              <button id="add-clause" type="button">Add clause</button>
+            </details>
+          </form>
+
+          <div class="toolbar export-actions">
+            <button id="download-html" type="button">Download HTML</button>
+            <button id="print-document" type="button">Print / Save PDF</button>
+            <button id="copy-summary" type="button">Copy summary</button>
+            <button id="duplicate-document" type="button">Duplicate document</button>
+          </div>
+        </section>
+
+        <section class="preview-panel" aria-labelledby="preview-heading">
+          <h2 id="preview-heading">Live preview</h2>
+          <div id="validation" class="validation" role="status" aria-live="polite" aria-atomic="true"></div>
+          <aside id="pro-style-locked" class="pro-style-locked" aria-labelledby="pro-style-heading" hidden>
+            <div class="pro-style-copy">
+              <p class="pro-style-kicker">Executive Pro</p>
+              <h3 id="pro-style-heading">A more considered presentation</h3>
+              <p>Unlock an editorial serif, a deep navy and antique-gold palette, and a more distinctive document and signature layout.</p>
+              <button id="preview-unlock-pro" type="button" aria-haspopup="dialog" aria-controls="pro-dialog">Explore Executive Pro</button>
+            </div>
+            <div class="pro-style-sample" aria-hidden="true">
+              <div class="pro-sample-heading">
+                <span>Independent services</span>
+                <strong>Freelance<br>Contract</strong>
+                <i></i>
+              </div>
+              <div class="pro-sample-parties"><span></span><span></span></div>
+              <div class="pro-sample-section"><b></b><span></span><span></span></div>
+              <div class="pro-sample-signatures"><span></span><span></span></div>
+            </div>
+          </aside>
+          <article id="preview" class="document-preview" aria-label="Document preview"></article>
+        </section>
+      </div>
+    </main>
+    <section class="faq-section" aria-labelledby="faq-heading">
+      <header class="faq-header">
+        <p class="faq-eyebrow">Help for independent professionals</p>
+        <h2 id="faq-heading">Invoice, quote and freelance contract FAQs</h2>
+        <p>Quick answers about creating, exporting, and keeping your documents private.</p>
+      </header>
+      <div class="faq-list">
+        <details>
+          <summary>Can I create invoices online without uploading client data?</summary>
+          <p>Yes. DocCraft Studio processes documents in your browser and saves them in local storage on your device. Document contents are not sent to a DocCraft Studio server. Anyone with access to your browser profile may be able to access saved information, so use a trusted device.</p>
+        </details>
+        <details>
+          <summary>How do I save an invoice or quote as a PDF?</summary>
+          <p>Select <strong>Print / Save PDF</strong> and choose your browser's “Save as PDF” destination. You can also download a clean HTML copy to keep or share. Check the exported document before sending it.</p>
+        </details>
+        <details>
+          <summary>When should I use an invoice, a quote, or a freelance contract?</summary>
+          <p>Use an invoice to request payment for completed or agreed work, a quote to outline proposed pricing and scope before work is approved, and a simple contract to record parties, scope, deliverables, payment milestones, and signatures. Templates are for general drafting, not legal or tax advice.</p>
+        </details>
+        <details>
+          <summary>What does the Pro pass unlock, and how does activation work?</summary>
+          <p>Pro enables the Executive Pro style and reusable issuer/client profiles. Choose a pass to create a QvaPay checkout, then enter the license code you receive. DocCraft verifies the code with its server endpoint whenever you activate it and again after a page reload; payment credentials stay on the server.</p>
+        </details>
+      </div>
+      <aside class="faq-privacy" aria-labelledby="faq-privacy-heading">
+        <h3 id="faq-privacy-heading">Privacy-first document creation</h3>
+        <p>Your invoices, quotes, contracts, and saved profiles stay in this browser's local storage unless you choose to export them. Clear this browser's site data to remove locally saved documents. Read our <a href="./privacy-policy.html">Privacy Policy</a> for details.</p>
+      </aside>
+    </section>
+    <footer class="site-footer">
+      <nav aria-label="Legal links">
+        <a href="./privacy-policy.html">Privacy Policy</a>
+        <a href="./terms-of-use.html">Terms of Use</a>
+      </nav>
+    </footer>
+    <dialog id="pro-dialog" aria-labelledby="pro-dialog-title" aria-describedby="pro-dialog-description" aria-modal="true">
+      <button id="close-pro" class="dialog-close" type="button" aria-label="Close Unlock Pro dialog">×</button>
+      <div class="pro-dialog-content">
+        <div class="pro-dialog-header">
+          <span class="pro-badge">PRO</span>
+          <h2 id="pro-dialog-title">Unlock Pro</h2>
+          <p id="pro-dialog-description">Get the Executive Pro document style and save multiple issuer/client profiles on this device.</p>
+        </div>
+        <ul class="pro-benefits">
+          <li>Executive Pro template</li>
+          <li>Reusable saved party profiles</li>
+          <li>Use an editorial document style with navy and antique-gold accents</li>
+        </ul>
+        <section id="qvapay-card" class="qvapay-card is-unconfigured" aria-label="QvaPay checkout">
+          <div class="qvapay-card-heading">
+            <h3>1. Choose your Pro pass</h3>
+            <span class="qvapay-provider">QvaPay</span>
+          </div>
+          <label class="pass-type-field" for="pro-pass-type">Pass type
+            <select id="pro-pass-type">
+              <option value="24h">24 hours</option>
+              <option value="7d">7 days</option>
+              <option value="lifetime">Lifetime</option>
+            </select>
+          </label>
+          <h4 class="checkout-step-heading">2. Complete payment</h4>
+          <button id="qvapay-checkout" class="button-link" type="button" disabled aria-describedby="checkout-setup-note">Continue to QvaPay</button>
+          <p id="checkout-setup-note" class="pro-note" role="status" aria-live="polite">A secure QvaPay checkout will be created for the selected pass.</p>
+          <p id="checkout-instructions" class="pro-note"></p>
+        </section>
+        <section class="license-section" aria-labelledby="license-heading">
+          <h3 id="license-heading">3. Activate your license</h3>
+          <p class="pro-note">After payment, paste the license code you received to verify and activate your pass.</p>
+          <div class="activation-fields">
+            <label for="activation-code">License code
+              <input id="activation-code" type="text" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="activation-message" placeholder="DCS-24H-AB12-CD34-EF56">
+            </label>
+            <button id="activate-code" type="button">Activate license</button>
+            <p id="activation-message" role="status" aria-live="polite"></p>
+          </div>
+          <div class="license-status" aria-label="Pro pass status">
+            <span>Pass status</span>
+            <p id="pro-status" role="status" aria-live="polite">No active Pro pass.</p>
+          </div>
+        </section>
+      </div>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
