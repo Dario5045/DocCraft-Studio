@@ -7,7 +7,7 @@ pages_build_output_dir = "."
 # Pages Functions use this binding to store issued license records.
 [[kv_namespaces]]
 binding = "LICENSES_KV"
-id = "REPLACE_WITH_PRODUCTION_KV_NAMESPACE_ID"
+id = "60d8ec15a16f450ea7783e5b4385a67e"
 
 # Optional: create a separate namespace for local development/preview and set
 # its ID here. Do not reuse production license data for previews.
