@@ -1,3 +1,7 @@
+import { isSameOriginRequest, bodyErrorResponse, jsonResponse, readJson } from "../_lib/http.js";
+import { CHECKOUT_CURRENCY } from "../_lib/qvapay.js";
+import { checkRateLimit, rateLimitResponse } from "../_lib/rate-limit.js";
+
 const API_URL = "https://api.qvapay.com/v2/create_invoice";
 const PLANS = Object.freeze({
   "24h": { priceEnv: "QVAPAY_PRICE_24H", description: "DocCraft Studio Pro - 24 hours" },
@@ -5,25 +9,7 @@ const PLANS = Object.freeze({
   lifetime: { priceEnv: "QVAPAY_PRICE_LIFETIME", description: "DocCraft Studio Pro - Lifetime" }
 });
 const MAX_BODY_BYTES = 16_384;
-
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
-}
-
-async function readJson(request) {
-  const declaredSize = Number(request.headers.get("content-length") || 0);
-  if (declaredSize > MAX_BODY_BYTES) return null;
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
+const RATE_LIMIT = Object.freeze({ bucket: "create-checkout", limit: 10, windowMs: 60_000 });
 
 function parsePrice(value) {
   if (typeof value !== "string" || !/^\d+(?:\.\d{1,2})?$/.test(value.trim())) return null;
@@ -33,11 +19,19 @@ function parsePrice(value) {
 }
 
 export async function onRequestPost({ request, env }) {
+  const rate = checkRateLimit(request, RATE_LIMIT);
+  if (!rate.allowed) return rateLimitResponse(rate);
+
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return jsonResponse({ error: "Content-Type must be application/json." }, 415);
   }
+  if (!isSameOriginRequest(request)) {
+    return jsonResponse({ error: "Cross-origin checkout requests are not allowed." }, 403);
+  }
 
-  const body = await readJson(request);
+  const parsedBody = await readJson(request, MAX_BODY_BYTES);
+  if (!parsedBody.ok) return bodyErrorResponse(parsedBody);
+  const body = parsedBody.value;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonResponse({ error: "Request body must be valid JSON." }, 400);
   }
@@ -101,14 +95,20 @@ export async function onRequestPost({ request, env }) {
   } catch {
     return jsonResponse({ error: "QvaPay returned an invalid checkout URL." }, 502);
   }
-  if (checkoutUrl.protocol !== "https:" || !["qvapay.com", "www.qvapay.com"].includes(checkoutUrl.hostname)) {
+  if (
+    checkoutUrl.protocol !== "https:" ||
+    checkoutUrl.username ||
+    checkoutUrl.password ||
+    checkoutUrl.port ||
+    !["qvapay.com", "www.qvapay.com"].includes(checkoutUrl.hostname)
+  ) {
     return jsonResponse({ error: "QvaPay returned an untrusted checkout URL." }, 502);
   }
 
   try {
     await env.LICENSES_KV.put(
       `order:${remoteId}`,
-      JSON.stringify({ plan, amount, createdAt: new Date().toISOString() }),
+      JSON.stringify({ plan, amount, currency: CHECKOUT_CURRENCY, createdAt: new Date().toISOString() }),
       { expirationTtl: 604_800 }
     );
   } catch {

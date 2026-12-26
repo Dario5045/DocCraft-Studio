@@ -326,7 +326,8 @@ async function openCheckout() {
       throw new Error("The checkout service did not return a valid QvaPay URL.");
     }
     const destination = new URL(result.checkoutUrl);
-    if (destination.protocol !== "https:" || !["qvapay.com", "www.qvapay.com"].includes(destination.hostname)) {
+    if (destination.protocol !== "https:" || destination.username || destination.password || destination.port ||
+      !["qvapay.com", "www.qvapay.com"].includes(destination.hostname)) {
       throw new Error("The checkout service returned an untrusted QvaPay URL.");
     }
     checkoutCard.classList.remove("has-error", "is-unconfigured");

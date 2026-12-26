@@ -1,31 +1,19 @@
+import { bodyErrorResponse, jsonResponse, readJson } from "../_lib/http.js";
+import { checkRateLimit, rateLimitResponse } from "../_lib/rate-limit.js";
+
 const ACTIVATION_CODE_PATTERN = /^DCS-(24H|7D|LIFE)-[A-Z0-9]{4}(?:-[A-Z0-9]{4}){2}$/;
 const VALID_PLANS = new Set(["24h", "7d", "lifetime"]);
 const MAX_BODY_BYTES = 16_384;
-
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
-}
+const RATE_LIMIT = Object.freeze({ bucket: "verify-license", limit: 30, windowMs: 60_000 });
 
 function invalidLicenseResponse(expiresAt = null, plan = null) {
   return jsonResponse({ valid: false, expiresAt, plan });
 }
 
-async function readJson(request) {
-  const declaredSize = Number(request.headers.get("content-length") || 0);
-  if (declaredSize > MAX_BODY_BYTES) return null;
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 export async function onRequestPost({ request, env }) {
+  const rate = checkRateLimit(request, RATE_LIMIT);
+  if (!rate.allowed) return rateLimitResponse(rate);
+
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return jsonResponse({ error: "Content-Type must be application/json." }, 415);
   }
@@ -33,7 +21,9 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "License verification is not configured." }, 503);
   }
 
-  const body = await readJson(request);
+  const parsedBody = await readJson(request, MAX_BODY_BYTES);
+  if (!parsedBody.ok) return bodyErrorResponse(parsedBody);
+  const body = parsedBody.value;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonResponse({ error: "Request body must be valid JSON." }, 400);
   }

@@ -1,26 +1,12 @@
+import { bodyErrorResponse, jsonResponse, readJson } from "../_lib/http.js";
+import { CHECKOUT_CURRENCY } from "../_lib/qvapay.js";
+import { checkRateLimit, rateLimitResponse } from "../_lib/rate-limit.js";
+
 const API_BASE_URL = "https://api.qvapay.com/v2/transactions/";
 const PLAN_DURATIONS_MS = Object.freeze({ "24h": 24 * 60 * 60 * 1000, "7d": 7 * 24 * 60 * 60 * 1000, lifetime: null });
 const TRANSACTION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_BODY_BYTES = 16_384;
-
-function jsonResponse(body, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
-  });
-}
-
-async function readJson(request) {
-  const declaredSize = Number(request.headers.get("content-length") || 0);
-  if (declaredSize > MAX_BODY_BYTES) return null;
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > MAX_BODY_BYTES) return null;
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
+const RATE_LIMIT = Object.freeze({ bucket: "qvapay-webhook", limit: 60, windowMs: 60_000 });
 
 function codePlanLabel(plan) {
   return plan === "24h" ? "24H" : plan === "7d" ? "7D" : "LIFE";
@@ -48,7 +34,20 @@ async function createLicenseCode(transactionId, plan, appSecret) {
   return `DCS-${codePlanLabel(plan)}-${token.slice(0, 4)}-${token.slice(4, 8)}-${token.slice(8)}`;
 }
 
+async function alreadyProcessed(env, transactionId) {
+  const previousTransaction = await env.LICENSES_KV.get(`transaction:${transactionId}`, { type: "json" });
+  if (previousTransaction === null) return false;
+  if (typeof previousTransaction?.code !== "string") {
+    throw new Error("Existing transaction record is invalid.");
+  }
+  const previousLicense = await env.LICENSES_KV.get(`license:${previousTransaction.code}`, { type: "json" });
+  return previousLicense?.transactionId === transactionId;
+}
+
 export async function onRequestPost({ request, env }) {
+  const rate = checkRateLimit(request, RATE_LIMIT);
+  if (!rate.allowed) return rateLimitResponse(rate);
+
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) {
     return jsonResponse({ error: "Content-Type must be application/json." }, 415);
   }
@@ -56,7 +55,9 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "Webhook verification is not configured." }, 503);
   }
 
-  const body = await readJson(request);
+  const parsedBody = await readJson(request, MAX_BODY_BYTES);
+  if (!parsedBody.ok) return bodyErrorResponse(parsedBody);
+  const body = parsedBody.value;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return jsonResponse({ error: "Request body must be valid JSON." }, 400);
   }
@@ -69,6 +70,16 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "A valid QvaPay transaction UUID is required." }, 400);
   }
   const transactionId = rawTransactionId.toLowerCase();
+
+  // Idempotent retries: skip the upstream QvaPay call when the license is
+  // already recorded for this transaction.
+  try {
+    if (await alreadyProcessed(env, transactionId)) {
+      return jsonResponse({ received: true });
+    }
+  } catch {
+    return jsonResponse({ error: "Could not check the existing transaction record." }, 503);
+  }
 
   let upstream;
   try {
@@ -95,11 +106,15 @@ export async function onRequestPost({ request, env }) {
   }
 
   const transaction = result.transaction;
-  if (transaction.uuid !== transactionId) {
+  if (typeof transaction.uuid !== "string" || transaction.uuid.toLowerCase() !== transactionId) {
     return jsonResponse({ error: "Transaction ID did not match QvaPay's verified record." }, 409);
   }
   if (transaction.status !== "paid") {
     return jsonResponse({ error: "Transaction is not confirmed as paid." }, 409);
+  }
+  const merchantId = transaction.app_id ?? transaction.appId;
+  if (merchantId !== undefined && merchantId !== null && String(merchantId) !== String(env.QVAPAY_APP_ID)) {
+    return jsonResponse({ error: "Transaction does not belong to this merchant application." }, 409);
   }
   if (typeof transaction.remote_id !== "string" || !/^[0-9a-f-]{36}$/i.test(transaction.remote_id)) {
     return jsonResponse({ error: "Verified transaction has no valid checkout reference." }, 409);
@@ -114,8 +129,14 @@ export async function onRequestPost({ request, env }) {
   if (!order || !Object.hasOwn(PLAN_DURATIONS_MS, order.plan) || typeof order.amount !== "number") {
     return jsonResponse({ error: "No matching pending checkout was found." }, 404);
   }
+  if (order.currency !== CHECKOUT_CURRENCY) {
+    return jsonResponse({ error: "Pending checkout does not declare the supported currency." }, 409);
+  }
   if (!Number.isFinite(transaction.amount) || Math.round(transaction.amount * 100) !== Math.round(order.amount * 100)) {
     return jsonResponse({ error: "Paid amount does not match the pending checkout." }, 409);
+  }
+  if (typeof transaction.currency !== "string" || transaction.currency.trim().toUpperCase() !== order.currency) {
+    return jsonResponse({ error: "Paid currency does not match the pending checkout." }, 409);
   }
 
   const paidAt = typeof transaction.updated_at === "string" ? new Date(transaction.updated_at) : null;
@@ -123,22 +144,8 @@ export async function onRequestPost({ request, env }) {
     return jsonResponse({ error: "Verified transaction has no valid payment timestamp." }, 409);
   }
 
-  let previousLicense;
   try {
-    const previousTransaction = await env.LICENSES_KV.get(`transaction:${transactionId}`, { type: "json" });
-    if (typeof previousTransaction?.code === "string") {
-      previousLicense = await env.LICENSES_KV.get(`license:${previousTransaction.code}`, { type: "json" });
-    }
-  } catch {
-    return jsonResponse({ error: "Could not check the existing transaction record." }, 503);
-  }
-  if (previousLicense?.transactionId === transactionId) {
-    return jsonResponse({ received: true });
-  }
-
-  let licenseCode;
-  try {
-    licenseCode = await createLicenseCode(transactionId, order.plan, env.QVAPAY_APP_SECRET);
+    const licenseCode = await createLicenseCode(transactionId, order.plan, env.QVAPAY_APP_SECRET);
     const expiresAt = PLAN_DURATIONS_MS[order.plan] === null
       ? null
       : new Date(paidAt.getTime() + PLAN_DURATIONS_MS[order.plan]).toISOString();

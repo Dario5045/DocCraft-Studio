@@ -14,4 +14,6 @@
 
 4. **Deploy the Pages site.** Connect the repository to Cloudflare Pages, select no framework/build command, and set the output directory to `.` (the project serves `index.html` and static assets from its root). Save the settings and deploy or redeploy after adding the KV binding and environment variables.
 
-5. **Verify the deployment.** Confirm checkout creation returns a QvaPay URL, complete a test payment, and verify that the webhook writes the license to KV and `/api/verify-license` accepts the issued code. Do not treat a return from QvaPay alone as proof of payment.
+   All prices are treated as USD; do not change the store currency without updating `functions/_lib/qvapay.js` and the checkout request accordingly. For production, also configure Cloudflare WAF rate limiting rules for `/api/create-checkout`, `/api/verify-license` and `/api/qvapay-webhook`; the in-Worker limiter is only a best-effort first layer.
+
+5. **Verify the deployment.** Confirm checkout creation returns a QvaPay URL, complete a test payment, and verify that the webhook writes the license to KV and `/api/verify-license` accepts the issued code. Do not treat a return from QvaPay alone as proof of payment. Also confirm that a transaction in another currency or with a different `app_id` is rejected by the webhook (the automated tests in `tests/functions.test.js` cover these cases locally).
