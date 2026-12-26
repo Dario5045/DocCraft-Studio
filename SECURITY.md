@@ -22,7 +22,7 @@ For production paid access, a trusted server component must create or associate 
 
 ## Static hosting response headers
 
-The root `_headers` file uses the static-hosting header format supported by Cloudflare Pages (and Netlify). Its CSP allows the app's same-origin JavaScript modules, stylesheets, and stylesheet fetch used to create the standalone HTML download. The `data:` image source is for the minimal inline favicon. No external scripts, fonts, or embedded checkout frames are used; QvaPay is opened as a top-level link, and printing uses the browser's print dialog. The CSP therefore does not allow inline scripts or styles.
+The root `_headers` file uses the static-hosting header format supported by Cloudflare Pages (and Netlify). Its CSP allows only same-origin scripts, stylesheets, stylesheet fetch used to create the standalone HTML download, images (the app logo and icons under `assets/icons/`, plus `favicon.ico`), and the web app manifest (`site.webmanifest`). No `data:` images or external scripts, fonts, or embedded checkout frames are used; QvaPay is opened as a top-level link, and printing uses the browser's print dialog. The CSP therefore does not allow inline scripts or styles.
 
 After deploying, check the response headers on the homepage and legal pages with `curl.exe -sSI https://YOUR-DOMAIN/` and `curl.exe -sSI https://YOUR-DOMAIN/privacy-policy.html`. Confirm that `Content-Security-Policy`, `X-Content-Type-Options`, `Referrer-Policy`, and `Permissions-Policy` are present. You can also inspect the document response in browser developer tools under Network. Then smoke-test loading the editor, downloading HTML, and opening Print / Save PDF; the CSP should not report blocked local resources in the Console.
 
