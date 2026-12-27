@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Read how DocCraft Studio handles browser-local documents, saved profiles, and your privacy when using the free invoice and contract generator.">
-    <!-- Replace doccraft.example with the production domain before deployment. -->
+    <!-- Replace doccraft.example and the operator placeholders with real details before deployment. -->
     <link rel="canonical" href="https://doccraft.example/privacy-policy.html">
     <title>Privacy Policy · DocCraft Studio</title>
     <meta property="og:type" content="website">
@@ -25,25 +25,50 @@
     <link rel="stylesheet" href="./styles/legal.css">
   </head>
   <body>
-    <header><a href="./index.html">← DocCraft Studio</a></header>
+    <header>
+      <a class="legal-brand" href="./index.html">
+        <img src="./assets/icons/icon-192.png" alt="" width="42" height="42">
+        DocCraft Studio
+      </a>
+      <a href="./index.html">← Back to the app</a>
+    </header>
     <main>
       <h1>Privacy Policy</h1>
-      <p><strong>Last updated:</strong> December 13, 2026</p>
-      <p>This policy describes how the static DocCraft Studio website handles information entered into the app.</p>
+      <p><strong>Last updated:</strong> December 27, 2026</p>
+      <p>This policy explains how DocCraft Studio (“DocCraft”, “we”, “us”) handles information when you use this website and its invoice, quote, and contract tools.</p>
+
+      <h2>Who is responsible</h2>
+      <p>DocCraft Studio is operated by <strong>[Operator name]</strong>, <strong>[business address or country]</strong>. For privacy questions or requests, contact <a href="mailto:privacy@doccraft.example">privacy@doccraft.example</a>.</p>
 
       <h2>Documents are processed in your browser</h2>
-      <p>Invoice, quote, contract, issuer, client, saved-profile data, and the local Pro display preference are created and processed in your browser. The app stores them in local storage on that device, with a 1,000,000-character serialized document limit, 500 line items, 100 clauses, 100 payment milestones, 100 deliverables, and 50 saved profiles. The app does not send document contents to a DocCraft Studio server.</p>
+      <p>Invoice, quote, contract, issuer, client, and saved-profile data are created and processed in your browser. The app stores them in local storage on that device, with a 1,000,000-character serialized document limit, 500 line items, 100 clauses, 100 payment milestones, 100 deliverables, and 50 saved profiles. The app does not send document contents to a DocCraft Studio server.</p>
       <p>HTML export is generated in your browser. PDF output is produced through your browser's print dialog. Your browser, device, extensions, or chosen print destination may handle data according to their own settings and policies.</p>
 
-      <h2>Local storage and your choices</h2>
+      <h2>Local storage, session storage, and your choices</h2>
       <p>Anyone with access to this browser profile may be able to access locally saved information. Use a private device for sensitive documents and remove DocCraft Studio site data from your browser settings when you want to delete it. Clearing site data also removes saved documents and profiles.</p>
-      <p>The local Pro switch is a convenience setting only. It is not proof of purchase, payment verification, or secure access control.</p>
+      <p>When you activate a Pro pass, the license code is kept in this tab's session storage so it can be verified again after a reload. It is removed when you close the tab. Pro status is always confirmed with our server and is not granted from a local setting alone.</p>
+
+      <h2>Pro passes, payments, and license records</h2>
+      <p>When you start a checkout, our server creates a pending order in Cloudflare KV containing the selected plan, price, currency (USD), creation time, and a random order reference. Pending orders expire after seven days. Payment is processed by QvaPay; we do not receive or store your card, bank, or wallet credentials.</p>
+      <p>After QvaPay confirms a payment, our server verifies the transaction with QvaPay and stores a license record (plan, issue and expiry dates, and the QvaPay transaction ID) together with a transaction mapping in Cloudflare KV. When you activate or restore a license, the code is sent to our server only to check that it is valid and not expired. This process does not include your name, email, or document content.</p>
+
+      <h2>Hosting, technical data, and abuse prevention</h2>
+      <p>DocCraft Studio is hosted on Cloudflare Pages and Cloudflare Workers. Like most web services, our hosting and API endpoints process standard technical data such as IP address, request time, requested path, and browser user agent to deliver the site, keep it secure, and prevent abuse. Our API endpoints apply short-lived rate limits keyed by IP address in server memory; these counters are not used for advertising or profiling and are not retained as a customer database.</p>
 
       <h2>QvaPay and external links</h2>
-      <p>If a QvaPay checkout link is configured and you choose to open it, you leave this app and interact with QvaPay. QvaPay may collect information under its own privacy policy and terms. DocCraft Studio does not include payment credentials or transmit document data as part of the checkout link.</p>
+      <p>If you choose to open a QvaPay checkout, you leave this app and interact with QvaPay. QvaPay may collect information under its own privacy policy and terms. DocCraft Studio does not include payment credentials or transmit document data as part of the checkout link.</p>
+
+      <h2>Retention</h2>
+      <p>Local and session data remain in your browser until you clear them or close the tab. Pending checkout records expire after seven days. License records are kept while needed to validate your pass and to maintain reasonable security and accounting records. We do not store document contents on our servers.</p>
+
+      <h2>Your rights</h2>
+      <p>Depending on where you live, you may have the right to access, correct, delete, restrict, or object to the processing of your personal data, and to lodge a complaint with your data protection authority. Most document data never leaves your device and can be deleted by clearing site data. For any data held on our servers, contact <a href="mailto:privacy@doccraft.example">privacy@doccraft.example</a>; we aim to respond within 30 days.</p>
+
+      <h2>Changes to this policy</h2>
+      <p>We may update this policy as the service or legal requirements change. The “Last updated” date at the top shows when it was last revised.</p>
 
       <h2>Contact</h2>
-      <p>This starter project does not define an operator contact address. The site publisher should add a monitored contact address before public launch.</p>
+      <p>Privacy questions or requests: <strong>[Operator name]</strong>, <a href="mailto:privacy@doccraft.example">privacy@doccraft.example</a>.</p>
     </main>
     <footer><a href="./terms-of-use.html">Terms of Use</a><a href="./index.html">Back to the app</a></footer>
   </body>
