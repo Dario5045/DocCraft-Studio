@@ -5,12 +5,12 @@
 2. **Configure Pages environment variables.** In the Pages project, open **Settings → Variables and Secrets** and add these for Production:
    - `QVAPAY_APP_ID` — secret
    - `QVAPAY_APP_SECRET` — secret
-   - `QVAPAY_WEBHOOK_URL` — `https://tu-dominio.pages.dev/api/qvapay-webhook`
+   - `QVAPAY_WEBHOOK_URL` — `https://doccraft-studio-3ta.pages.dev/api/qvapay-webhook`
    - `QVAPAY_PRICE_24H`, `QVAPAY_PRICE_7D`, `QVAPAY_PRICE_LIFETIME` — the numeric prices for each pass, using decimal strings such as `9.99`
 
    Add equivalent values to Preview only if you intend to test checkout there. Never put the QvaPay credentials in frontend files or commit them to `wrangler.toml`.
 
-3. **Register the webhook in QvaPay.** In the QvaPay merchant panel, register `https://tu-dominio.pages.dev/api/qvapay-webhook` as the webhook URL. Replace `tu-dominio.pages.dev` with the actual Pages hostname or your custom domain. The registered URL must match `QVAPAY_WEBHOOK_URL`.
+3. **Register the webhook in QvaPay.** In the QvaPay merchant panel, register `https://doccraft-studio-3ta.pages.dev/api/qvapay-webhook` as the webhook URL. If you later connect a custom domain, update this URL and `QVAPAY_WEBHOOK_URL` together so they keep matching. The registered URL must match `QVAPAY_WEBHOOK_URL`.
 
 4. **Deploy the Pages site.** Connect the repository to Cloudflare Pages, select no framework/build command, and set the output directory to `.` (the project serves `index.html` and static assets from its root). Save the settings and deploy or redeploy after adding the KV binding and environment variables.
 

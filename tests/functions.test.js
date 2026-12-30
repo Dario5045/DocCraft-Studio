@@ -33,7 +33,7 @@ function envWith(kv, overrides = {}) {
     LICENSES_KV: kv,
     QVAPAY_APP_ID: "app-123",
     QVAPAY_APP_SECRET: "test-secret",
-    QVAPAY_WEBHOOK_URL: "https://doccraft.example/api/qvapay-webhook",
+    QVAPAY_WEBHOOK_URL: "https://doccraft-studio-3ta.pages.dev/api/qvapay-webhook",
     QVAPAY_PRICE_24H: "9.99",
     QVAPAY_PRICE_7D: "19.99",
     QVAPAY_PRICE_LIFETIME: "49.99",
@@ -42,7 +42,7 @@ function envWith(kv, overrides = {}) {
 }
 
 function post(path, body, { ip = CLIENT_IP, headers = {}, raw = false } = {}) {
-  return new Request(`https://doccraft.example${path}`, {
+  return new Request(`https://doccraft-studio-3ta.pages.dev${path}`, {
     method: "POST",
     headers: { "content-type": "application/json", "cf-connecting-ip": ip, ...headers },
     body: raw ? body : JSON.stringify(body)
@@ -131,7 +131,7 @@ test("verify-license accepts an active license and rejects an expired one", asyn
 test("verify-license enforces method, content type, and request body limits", async () => {
   const env = envWith(makeKV());
   const get = await verifyLicenseRequest({
-    request: new Request("https://doccraft.example/api/verify-license", { method: "GET", headers: { "cf-connecting-ip": CLIENT_IP } }),
+    request: new Request("https://doccraft-studio-3ta.pages.dev/api/verify-license", { method: "GET", headers: { "cf-connecting-ip": CLIENT_IP } }),
     env
   });
   assert.equal(get.status, 405);
@@ -193,7 +193,7 @@ test("create-checkout rejects cross-origin browser requests before calling QvaPa
   assert.equal(calls.length, 0);
 
   const sameOrigin = await createCheckout({
-    request: post("/api/create-checkout", { plan: "24h" }, { headers: { origin: "https://doccraft.example", "sec-fetch-site": "same-origin" } }),
+    request: post("/api/create-checkout", { plan: "24h" }, { headers: { origin: "https://doccraft-studio-3ta.pages.dev", "sec-fetch-site": "same-origin" } }),
     env
   });
   assert.equal(sameOrigin.status, 200);
@@ -361,7 +361,7 @@ test("webhook rejects unpaid transactions, amount mismatches, UUID mismatches, a
 test("webhook enforces method, content type, and streamed body limits", async () => {
   const env = envWith(makeKV());
   const get = await webhookRequest({
-    request: new Request("https://doccraft.example/api/qvapay-webhook", { method: "GET", headers: { "cf-connecting-ip": CLIENT_IP } }),
+    request: new Request("https://doccraft-studio-3ta.pages.dev/api/qvapay-webhook", { method: "GET", headers: { "cf-connecting-ip": CLIENT_IP } }),
     env
   });
   assert.equal(get.status, 405);
