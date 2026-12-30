@@ -6,4 +6,4 @@
 - [ ] **Responsive layout:** Check desktop, tablet, and 360px-wide mobile viewports. Confirm the editor, preview, FAQ, and modal fit without page-level horizontal scrolling.
 - [ ] **Exports:** Print or save each document type as PDF and confirm only the clean document is printed. Download HTML and open it to check its layout and content.
 - [ ] **Browser console:** Reload the app and repeat the checks. Confirm there are no uncaught errors, failed local resources, or Content Security Policy violations.
-- [ ] **Deployed headers:** After deployment, run `curl.exe -sSI https://YOUR-DOMAIN/` and confirm the security headers documented in `SECURITY.md` are present.
+- [ ] **Deployed headers:** After deployment, run `curl.exe -sSI https://doccraft-studio-3ta.pages.dev/` and confirm the security headers documented in `SECURITY.md` are present.
